@@ -9,8 +9,15 @@ import static edu.wpi.first.units.Units.*;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
+import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.commands.FollowPathCommand;
+
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
@@ -36,8 +43,42 @@ public class RobotContainer {
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
 
+    /*
+     * Name of the PathPlanner auto that is selected by default. It has to match an auto
+     * (not a path) in the PathPlanner GUI exactly. Leave it as "" to default to "None"
+     * and pick the auto from the "Auto Mode" dropdown on the dashboard instead.
+     */
+    private static final String kDefaultAutoName = "";
+
+    /* Path follower */
+    private final SendableChooser<Command> autoChooser;
+
     public RobotContainer() {
+        autoChooser = createAutoChooser();
+        SmartDashboard.putData("Auto Mode", autoChooser);
+
         configureBindings();
+
+        // Warmup PathPlanner to avoid Java pauses
+        CommandScheduler.getInstance().schedule(FollowPathCommand.warmupCommand());
+    }
+
+    /**
+     * Builds the "Auto Mode" dropdown, which lists every auto made in the PathPlanner GUI.
+     * <p>
+     * If PathPlanner isn't set up yet (no src/main/deploy/pathplanner/settings.json) or an
+     * auto file can't be loaded, this reports the error to the Driver Station and falls back
+     * to a dropdown with only "None", so the robot still boots and drives in teleop.
+     */
+    private SendableChooser<Command> createAutoChooser() {
+        try {
+            return AutoBuilder.buildAutoChooser(kDefaultAutoName);
+        } catch (Exception ex) {
+            DriverStation.reportError("PathPlanner autos failed to load: " + ex.getMessage(), ex.getStackTrace());
+            final var chooser = new SendableChooser<Command>();
+            chooser.setDefaultOption("None", Commands.none());
+            return chooser;
+        }
     }
 
     private void configureBindings() {
@@ -78,21 +119,7 @@ public class RobotContainer {
     }
 
     public Command getAutonomousCommand() {
-        // Simple drive forward auton
-        final var idle = new SwerveRequest.Idle();
-        return Commands.sequence(
-            // Reset our field centric heading to match the robot
-            // facing away from our alliance station wall (0 deg).
-            drivetrain.runOnce(() -> drivetrain.seedFieldCentric(Rotation2d.kZero)),
-            // Then slowly drive forward (away from us) for 5 seconds.
-            drivetrain.applyRequest(() ->
-                drive.withVelocityX(0.5)
-                    .withVelocityY(0)
-                    .withRotationalRate(0)
-            )
-            .withTimeout(5.0),
-            // Finally idle for the rest of auton
-            drivetrain.applyRequest(() -> idle)
-        );
+        /* Run the auto selected in the "Auto Mode" dropdown */
+        return autoChooser.getSelected();
     }
 }
