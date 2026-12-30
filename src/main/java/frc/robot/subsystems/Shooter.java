@@ -31,7 +31,7 @@ public class Shooter extends SubsystemBase {
     private static final int kMotorId = 14;
 
     /** Motor turns per one wheel turn (the 3:1 planetary). */
-    private static final double kGearRatio = 3.0;
+    private static final double kGearRatio = 1.0;
 
     /** Flip this if the wheel spins the wrong way. */
     private static final boolean kInverted = false;
@@ -59,8 +59,8 @@ public class Shooter extends SubsystemBase {
      * raise kV a little. If it sits above, lower kV.
      */
     private static final double kS = 0.1;
-    private static final double kV = 0.36;
-    private static final double kP = 0.5;
+    private static final double kV = 0.12;
+    private static final double kP = 0.17;
 
     /* ---------------- Hardware ---------------- */
 
