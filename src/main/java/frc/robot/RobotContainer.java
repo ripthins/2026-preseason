@@ -25,6 +25,7 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.Shooter;
 
 public class RobotContainer {
     private double MaxSpeed = .25 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
@@ -42,6 +43,8 @@ public class RobotContainer {
     private final CommandXboxController joystick = new CommandXboxController(0);
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
+
+    public final Shooter shooter = new Shooter();
 
     /*
      * Name of the PathPlanner auto that is selected by default. It has to match an auto
@@ -114,6 +117,14 @@ public class RobotContainer {
 
         // Reset the field-centric heading on left bumper press.
         joystick.leftBumper().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
+
+        // Shooter: hold right trigger to spin the wheel at the set speed, let go to coast.
+        joystick.rightTrigger().whileTrue(shooter.spinCommand());
+
+        // D-pad up/down changes the set speed. Tap for one step, hold to keep stepping.
+        // The speed shows on the dashboard as "Shooter/Target RPM".
+        joystick.povUp().whileTrue(shooter.adjustSpeedCommand(Shooter.kStepRpm));
+        joystick.povDown().whileTrue(shooter.adjustSpeedCommand(-Shooter.kStepRpm));
 
         drivetrain.registerTelemetry(logger::telemeterize);
     }
